@@ -69,11 +69,11 @@ pnpm dev:all
 | Service | URL |
 |---|---|
 | Web (Vite) | http://localhost:5173 |
-| Products API | http://localhost:3001 |
-| Products Swagger UI | http://localhost:3001/api/docs |
-| Notifications | http://localhost:3002 |
 | Prometheus | http://localhost:9090 |
-| LocalStack SQS | http://localhost:4566 |
+| Products Swagger UI | http://localhost:3001/api/docs |
+| Products API | `localhost:3001` |
+| Notifications | `localhost:3002` |
+| LocalStack SQS | `localhost:4566` |
 | Postgres (products) | `localhost:5432` (db `products`) |
 | Postgres (notifications) | `localhost:5433` (db `notifications`) |
 
@@ -88,6 +88,22 @@ pnpm dev:all
 7. On success: `DeleteMessageCommand`. On error: don't delete → SQS retries (visibility timeout) → DLQ after 3 attempts
 
 Correlation: `X-Request-Id` header → `req.id` (pino-http) → `correlationId` in event payload → logged in Notifications. Trace one HTTP request across all logs.
+
+## Observability
+
+**Logs** (pino, structured JSON in production, pretty in dev):
+- Auto request-log with `req.id`, `method`, `url`, `statusCode`, `responseTime`
+- `/metrics` and `/health/*` ignored from auto-logging to reduce noise
+
+**Metrics** (Prometheus on `/metrics`):
+- `products_created_total`, `products_deleted_total`
+- `outbox_pending_total` (gauge), `outbox_published_total`, `outbox_publish_errors_total`
+- `notifications_processed_total{type}`, `notifications_dedup_total`, `notifications_invalid_payload_total`
+- Plus default Node metrics (CPU, heap, event-loop lag)
+
+**Health** (terminus, k8s-ready):
+- `GET /health/live` — process liveness (always 200)
+- `GET /health/ready` — readiness incl. DB ping (200 or 503)
 
 ## Project structure
 
@@ -119,22 +135,6 @@ products-app/
 | `pnpm typecheck` | Typecheck across all packages |
 | `pnpm lint` | ESLint across all packages |
 | `pnpm format` | Prettier on the entire repo |
-
-## Observability
-
-**Logs** (pino, structured JSON in production, pretty in dev):
-- Auto request-log with `req.id`, `method`, `url`, `statusCode`, `responseTime`
-- `/metrics` and `/health/*` ignored from auto-logging to reduce noise
-
-**Metrics** (Prometheus on `/metrics`):
-- `products_created_total`, `products_deleted_total`
-- `outbox_pending_total` (gauge), `outbox_published_total`, `outbox_publish_errors_total`
-- `notifications_processed_total{type}`, `notifications_dedup_total`, `notifications_invalid_payload_total`
-- Plus default Node metrics (CPU, heap, event-loop lag)
-
-**Health** (terminus, k8s-ready):
-- `GET /health/live` — process liveness (always 200)
-- `GET /health/ready` — readiness incl. DB ping (200 or 503)
 
 ## Architectural decisions worth highlighting
 
