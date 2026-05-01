@@ -2,14 +2,14 @@
 
 ## Overview
 
-Test task for a full-stack interview. Two NestJS microservices (**Products**, **Notifications**) communicating asynchronously via AWS SQS, plus a React SPA for product management. The whole repository lives as a TypeScript monorepo with shared contracts. Emphasis is on demonstrating a **production-grade approach** within a 2-day budget rather than feature breadth.
+Two NestJS microservices (**Products**, **Notifications**) communicating asynchronously via AWS SQS, plus a React SPA for product management. The whole repository lives as a TypeScript monorepo with shared contracts. Emphasis is on a **production-grade approach** with reliability patterns rather than feature breadth.
 
 ## Goals
 
-- Show working knowledge of microservice architecture: separated data ownership, async communication, reliable event publishing.
-- Demonstrate end-to-end type safety with shared `zod` schemas between backend validation, OpenAPI generation, and frontend forms.
-- Show production-aware reliability patterns (transactional outbox, DLQ, consumer-side dedup) without over-engineering.
-- Deliver a clean, reviewable codebase that a senior engineer would consider above the bar for a take-home test.
+- Demonstrate microservice architecture: separated data ownership, async communication, reliable event publishing.
+- End-to-end type safety with shared `zod` schemas between backend validation, OpenAPI generation, and frontend forms.
+- Production-aware reliability patterns (transactional outbox, DLQ, consumer-side dedup) without over-engineering.
+- Clean, reviewable codebase.
 
 ## Requirements
 
@@ -48,12 +48,13 @@ Test task for a full-stack interview. Two NestJS microservices (**Products**, **
 | Message broker | AWS SQS via LocalStack | Matches the docker-compose hint; realistic AWS-style infra; ample tooling |
 | Queue topology | Single queue, payload `{ type: 'product.created' \| 'product.deleted', ... }` | One consumer; discriminated union via `type`; simpler to evolve |
 | Reliability | Transactional outbox + DLQ + log-only dedup on consumer | At-least-once delivery guarantee; the genuine "production" signal of this task |
-| Product ID | `bigserial` | Simple, smaller indexes; ID enumeration acceptable for non-public test task |
+| Product ID | `bigserial` | Simple, smaller indexes; ID enumeration acceptable for an internal-facing service |
 | Price representation | `integer` cents (`priceCents`) | Avoids JS number precision pitfalls with money |
 | Soft delete | `deletedAt` column, default queries filter `IS NULL` | Audit trail; reversible |
 | Name uniqueness | Strict unique (including soft-deleted) | Simple constraint; 409 with explicit message on conflict |
 | HTML in description | Required field, no max length, sanitized on input | Supports rich text editor on the UI |
-| Frontend stack | Vite + React SPA + MUI | Fastest path; MUI DataGrid covers list+pagination out of the box |
+| Frontend stack | Vite + React 19 + MUI v7 | Fastest path; MUI DataGrid covers list+pagination out of the box. MUI v7 over latest v9 (v9 has rough type edges) |
+| Frontend ↔ backend in dev | Vite proxy `/api` → `:3001` | No CORS in backend; matches typical reverse-proxy production setup; same code in dev and prod |
 | Server state | TanStack Query | Standard for React server state; fits SPA model cleanly |
 | API client | `orval` codegen from OpenAPI (TanStack Query mode) | Generated typed hooks; types stay in sync with backend |
 | Form management | `react-hook-form` + `zodResolver` | Reuses zod schemas from `packages/contracts` — single source of truth for validation rules |
@@ -64,8 +65,11 @@ Test task for a full-stack interview. Two NestJS microservices (**Products**, **
 | Logging | `pino` (JSON), request IDs in HTTP, correlation IDs in events | Production-standard structured logging |
 | Metrics | `@willsoto/nestjs-prometheus` + custom counters | Aligns with `prometheus` service in docker-compose |
 | Health checks | `@nestjs/terminus` | Standard Nest module, easy to wire DB checks |
-| Tests | Unit + Nest e2e (supertest) on backend; RTL on frontend; Playwright as bonus only | Realistic coverage for 2-day budget |
+| Tests | Backend unit (Jest + @swc/jest) + e2e (supertest + Testcontainers); frontend Vitest + RTL | Realistic coverage for 2-day budget; Testcontainers gives real Postgres per e2e suite without leaking shared state |
+| Contracts build | tsup dual-build (CJS + ESM) | Same `@app/contracts/*` import works in NestJS (CJS) and Vite/browser (ESM) — no alias hacks |
 | Auth | None | Not required by the task |
+| CI/CD | GitHub Actions; e2e uses Testcontainers (no `services:` block needed) | Testcontainers handles Postgres lifecycle inside the runner — simpler workflow than declaring services |
+| Dependency hygiene | Dependabot (weekly), PR template | Small marginal cost, visible production-hygiene signals on the repo |
 
 ## Scope
 
@@ -81,6 +85,8 @@ Test task for a full-stack interview. Two NestJS microservices (**Products**, **
 - README with run instructions and architecture overview.
 - Prometheus `/metrics` on both services.
 - Backend unit + Nest e2e tests; frontend RTL tests on key components.
+- CI pipeline (GitHub Actions) running lint, typecheck, build, OpenAPI generation, and tests against real Postgres + LocalStack via job services.
+- Dependabot config and a pull request template.
 
 ### Out of Scope
 
@@ -106,6 +112,7 @@ Test task for a full-stack interview. Two NestJS microservices (**Products**, **
 6. **Frontend** — Vite + React + MUI scaffold, TanStack Query, generated client, products list with DataGrid pagination, create dialog (RHF + zod + TipTap), delete confirmation, toasts.
 7. **Tests** — backend unit + Nest e2e (supertest); frontend RTL on key components.
 8. **README + dev scripts** — top-level scripts (`pnpm dev:all`, `pnpm migrate:all`, `pnpm openapi:gen`), README with overview, prerequisites, run instructions, architecture diagram, troubleshooting.
+9. **CI pipeline** — `.github/workflows/ci.yml` with lint, typecheck, build, OpenAPI generation, and tests against real Postgres + LocalStack via job services; Dependabot config; pull request template.
 
 ## Non-Functional Requirements
 
@@ -128,3 +135,4 @@ Test task for a full-stack interview. Two NestJS microservices (**Products**, **
 | Time budget overrun on observability layer | Medium | Low | Prometheus + pino fixed scope; skip OpenTelemetry; if Phase 6 (frontend) slips, drop frontend RTL tests before dropping backend tests |
 | Two Postgres instances confuse local setup | Low | Low | Document explicitly in README; expose two ports (5432, 5433) clearly named in docker-compose |
 | HTML sanitization mismatch between server-in and client-out | Low | Medium | Allowed tags/attrs defined once in `packages/contracts`, reused on both ends |
+| LocalStack readiness in CI causes flaky tests | Medium | Medium | Wait-for script in CI step before tests; create queue + DLQ via init script with health check; retry connection in consumer startup |

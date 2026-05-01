@@ -1,0 +1,49 @@
+{
+  "name": "@app/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./products": {
+      "import": {
+        "types": "./dist/products.d.mts",
+        "default": "./dist/products.mjs"
+      },
+      "require": {
+        "types": "./dist/products.d.ts",
+        "default": "./dist/products.js"
+      }
+    },
+    "./events": {
+      "import": {
+        "types": "./dist/events.d.mts",
+        "default": "./dist/events.mjs"
+      },
+      "require": {
+        "types": "./dist/events.d.ts",
+        "default": "./dist/events.js"
+      }
+    },
+    "./sanitize": {
+      "import": {
+        "types": "./dist/sanitize.d.mts",
+        "default": "./dist/sanitize.mjs"
+      },
+      "require": {
+        "types": "./dist/sanitize.d.ts",
+        "default": "./dist/sanitize.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "tsup": "^8.5.1"
+  }
+}

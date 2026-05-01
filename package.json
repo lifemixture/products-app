@@ -1,0 +1,27 @@
+{
+  "name": "products-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Products MVP — NestJS microservices + React SPA monorepo",
+  "engines": {
+    "node": ">=22.15.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev:all": "pnpm --filter @app/contracts build && pnpm -r --parallel dev",
+    "build:all": "pnpm -r build",
+    "migrate:all": "pnpm --filter @app/products db:migrate && pnpm --filter @app/notifications db:migrate",
+    "openapi:gen": "pnpm --filter @app/contracts build && pnpm --filter @app/products openapi:emit",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "eslint": "^9.13.0",
+    "prettier": "^3.3.3",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.12.0"
+  }
+}

@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build contracts (required for downstream typecheck)
+        run: pnpm --filter @app/contracts build
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Generate OpenAPI + frontend client
+        run: |
+          pnpm openapi:gen
+          pnpm --filter @app/web openapi:generate
+
+      - name: Verify generated artifacts are up to date
+        run: |
+          if ! git diff --exit-code packages/contracts/openapi.yaml apps/web/src/api/generated; then
+            echo "::error::Generated artifacts are out of date — run 'pnpm openapi:gen && pnpm --filter @app/web openapi:generate' locally and commit."
+            exit 1
+          fi
+
+      - name: Unit tests (all workspaces)
+        run: pnpm test
+
+      - name: E2E tests (Products — uses testcontainers)
+        run: pnpm --filter @app/products test:e2e

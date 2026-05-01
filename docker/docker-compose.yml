@@ -1,38 +1,65 @@
 services:
-  psql:
-    container_name: psql
-    image: postgres:16
+  postgres-products:
+    container_name: postgres-products
+    image: ${POSTGRES_IMAGE}
     environment:
-      POSTGRES_DB: "legaltech_test"
-      POSTGRES_USER: "postgres"
-      POSTGRES_PASSWORD: "root"
+      POSTGRES_DB: ${POSTGRES_PRODUCTS_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PRODUCTS_PORT}:5432"
     volumes:
-      - ./psql:/var/lib/postgresql/data
+      - postgres-products-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
-  prometheus:
-    image: prom/prometheus
-    volumes:
-      - "./prometheus.yml:/etc/prometheus/prometheus.yml"
+  postgres-notifications:
+    container_name: postgres-notifications
+    image: ${POSTGRES_IMAGE}
+    environment:
+      POSTGRES_DB: ${POSTGRES_NOTIFICATIONS_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - 9090:9090
+      - "${POSTGRES_NOTIFICATIONS_PORT}:5432"
+    volumes:
+      - postgres-notifications-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   localstack:
     container_name: localstack
-    image: localstack/localstack:latest
+    image: ${LOCALSTACK_IMAGE}
     ports:
-      - "4566:4566"
+      - "${LOCALSTACK_PORT}:4566"
     environment:
-      - SERVICES=sqs,s3
-      - DOCKER_HOST=unix:///var/run/docker.sock
-      - AWS_DEFAULT_REGION=us-east-1
-      - AWS_ACCESS_KEY_ID=test
-      - AWS_SECRET_ACCESS_KEY=test
+      - SERVICES=sqs
+      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
     volumes:
       - "./init-localstack.sh:/etc/localstack/init/ready.d/init-localstack.sh"
-      - "${LOCALSTACK_VOLUME_DIR:-./volume}:/var/lib/localstack"
-      - "/var/run/docker.sock:/var/run/docker.sock"
+      - localstack-data:/var/lib/localstack
+
+  prometheus:
+    container_name: prometheus
+    image: ${PROMETHEUS_IMAGE}
+    ports:
+      - "${PROMETHEUS_PORT}:9090"
+    volumes:
+      - "./prometheus.yml:/etc/prometheus/prometheus.yml"
+      - prometheus-data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
 volumes:
-  psql:
+  postgres-products-data:
+  postgres-notifications-data:
+  localstack-data:
+  prometheus-data:

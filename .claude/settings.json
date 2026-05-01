@@ -7,7 +7,7 @@
       "Glob",
       "Grep",
       "WebSearch",
-      "Bash(npm run *)",
+      "Bash(pnpm install *)",
       "Bash(git diff *)",
       "Bash(git status *)",
       "Bash(git log *)",
