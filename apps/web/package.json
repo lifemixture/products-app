@@ -18,7 +18,7 @@
     "@emotion/react": "^11.13.5",
     "@emotion/styled": "^11.13.5",
     "@hookform/resolvers": "^5.0.0",
-    "@mui/material": "^7.3.10",
+    "@mui/material": "^9.0.0",
     "@tanstack/react-query": "^5.100.7",
     "@tiptap/react": "^3.0.0",
     "@tiptap/starter-kit": "^3.0.0",
